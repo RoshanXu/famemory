@@ -1,0 +1,159 @@
+{
+  "project_id": "test_proj_001",
+  "created_at": "2026-05-21T12:00:00",
+  "updated_at": "2026-05-21T12:05:00",
+  "status": "completed",
+  "steps": [
+    {
+      "step": "image_understanding",
+      "model": "doubao-seed-2-0-lite-260428",
+      "timestamp": "2026-05-21T12:01:00",
+      "input_content": {
+        "photo_id": "p01",
+        "prompt": "请用一两句话描述这张照片的内容，包括场景、人物动作、氛围等",
+        "image_base64": "data:image/jpeg;base64,/9j/4AAQ...",
+        "image_size": "1920x1080"
+      },
+      "output_content": {
+        "description": "爸爸抱着婴儿坐在公园的长椅上，阳光洒在他们身上，画面温馨幸福",
+        "detected_elements": {
+          "people": ["成年男性", "婴儿"],
+          "location": "公园长椅",
+          "activity": "坐着休息",
+          "mood": "温馨幸福"
+        }
+      },
+      "duration_ms": 1250,
+      "error": null
+    },
+    {
+      "step": "image_understanding",
+      "model": "doubao-seed-2-0-lite-260428",
+      "timestamp": "2026-05-21T12:01:30",
+      "input_content": {
+        "photo_id": "p02",
+        "prompt": "请用一两句话描述这张照片的内容，包括场景、人物动作、氛围等",
+        "image_base64": "data:image/jpeg;base64,/9j/4AAQ...",
+        "image_size": "1920x1080"
+      },
+      "output_content": {
+        "description": "爸爸牵着孩子的手在草地上学走路，孩子摇摇晃晃，爸爸小心翼翼地保护着",
+        "detected_elements": {
+          "people": ["成年男性", "幼儿"],
+          "location": "草地",
+          "activity": "学走路",
+          "mood": "欢乐温馨"
+        }
+      },
+      "duration_ms": 1180,
+      "error": null
+    },
+    {
+      "step": "character_detection",
+      "model": "doubao-seed-2-0-lite-260428",
+      "timestamp": "2026-05-21T12:02:00",
+      "input_content": {
+        "photo_descriptions": [
+          "p01: 爸爸抱着婴儿坐在公园的长椅上，阳光洒在他们身上，画面温馨幸福",
+          "p02: 爸爸牵着孩子的手在草地上学走路，孩子摇摇晃晃，爸爸小心翼翼地保护着"
+        ],
+        "prompt": "请根据照片描述识别人物，并按年龄段分组"
+      },
+      "output_content": {
+        "characters": [
+          {
+            "name": "爸爸",
+            "gender": "男",
+            "suggested_relationship": "父亲",
+            "branches": [
+              {
+                "label": "青年",
+                "photo_ids": ["p01", "p02"],
+                "features": "短发，穿白色T恤，笑容亲切"
+              }
+            ]
+          },
+          {
+            "name": "孩子",
+            "gender": "未知",
+            "suggested_relationship": "孩子",
+            "branches": [
+              {
+                "label": "婴儿期",
+                "photo_ids": ["p01"],
+                "features": "被爸爸抱在怀里，穿粉色衣服"
+              },
+              {
+                "label": "幼儿期",
+                "photo_ids": ["p02"],
+                "features": "学走路，穿蓝色背带裤"
+              }
+            ]
+          }
+        ]
+      },
+      "duration_ms": 2100,
+      "error": null
+    },
+    {
+      "step": "story_generation",
+      "model": "deepseek-4.0-pro",
+      "timestamp": "2026-05-21T12:03:00",
+      "input_content": {
+        "story_title": "爸爸的陪伴",
+        "story_theme": "父爱如山",
+        "style": "温馨感人",
+        "photos": [
+          {
+            "id": "p01",
+            "description": "爸爸抱着婴儿坐在公园的长椅上，阳光洒在他们身上，画面温馨幸福",
+            "year": 2020,
+            "characters": ["爸爸", "孩子"]
+          },
+          {
+            "id": "p02",
+            "description": "爸爸牵着孩子的手在草地上学走路，孩子摇摇晃晃，爸爸小心翼翼地保护着",
+            "year": 2022,
+            "characters": ["爸爸", "孩子"]
+          }
+        ],
+        "characters": [
+          {
+            "name": "爸爸（父亲）",
+            "traits": ["短发，穿白色T恤，笑容亲切"],
+            "branches": ["青年"]
+          },
+          {
+            "name": "孩子",
+            "traits": ["婴儿期：被爸爸抱在怀里", "幼儿期：学走路"],
+            "branches": ["婴儿期", "幼儿期"]
+          }
+        ],
+        "prompt": "请根据以下照片和人物信息，创作一个完整的家庭故事叙述文本..."
+      },
+      "output_content": {
+        "story_mainline": "记得小时候，爸爸总是在我身边。2020年的那个夏天，爸爸第一次抱着我来到公园，阳光洒在我们身上，那一刻我感受到了满满的安全感。两年后，我开始学走路，爸爸牵着我的手，一步一步教我。他的手掌温暖而有力，让我不再害怕跌倒。这些珍贵的瞬间，成为了我童年最美好的回忆。",
+        "scenes": [
+          {
+            "scene_id": "S01",
+            "photo_id": "p01",
+            "duration": 12,
+            "voiceover": "记得那个夏天，爸爸第一次抱着我来到公园，阳光洒在我们身上",
+            "emotion": "温馨",
+            "bgm": "轻柔钢琴"
+          },
+          {
+            "scene_id": "S02",
+            "photo_id": "p02",
+            "duration": 14,
+            "voiceover": "两年后，我开始学走路，爸爸牵着我的手，一步一步教我",
+            "emotion": "欢乐",
+            "bgm": "轻快吉他"
+          }
+        ]
+      },
+      "duration_ms": 3500,
+      "error": null
+    }
+  ]
+}

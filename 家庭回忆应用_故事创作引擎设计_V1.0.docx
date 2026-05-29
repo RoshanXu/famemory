@@ -1,0 +1,1035 @@
+const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+        Header, Footer, AlignmentType, PageNumber, PageBreak,
+        HeadingLevel, BorderStyle, WidthType, ShadingType, LevelFormat } = require('docx');
+const fs = require('fs');
+
+// Font configuration
+const cjkFont = "Microsoft YaHei";
+const asciiFont = "Arial";
+const border = { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" };
+const borders = { top: border, bottom: border, left: border, right: border };
+
+function createParagraph(text, options = {}) {
+    return new Paragraph({
+        alignment: options.alignment || AlignmentType.LEFT,
+        spacing: { before: options.spaceBefore || 120, after: options.spaceAfter || 120 },
+        children: [
+            new TextRun({
+                text: text,
+                bold: options.bold || false,
+                size: options.size || 24,
+                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont },
+                color: options.color || "000000"
+            })
+        ]
+    });
+}
+
+function createHeading(text, level) {
+    const sizes = { 1: 36, 2: 32, 3: 28 };
+    return new Paragraph({
+        heading: level === 1 ? HeadingLevel.HEADING_1 : level === 2 ? HeadingLevel.HEADING_2 : HeadingLevel.HEADING_3,
+        spacing: { before: 240, after: 120 },
+        children: [
+            new TextRun({
+                text: text,
+                bold: true,
+                size: sizes[level] || 28,
+                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+            })
+        ]
+    });
+}
+
+function createBullet(text, level = 0) {
+    return new Paragraph({
+        numbering: { reference: "bullets", level: level },
+        spacing: { before: 60, after: 60 },
+        children: [
+            new TextRun({
+                text: text,
+                size: 24,
+                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+            })
+        ]
+    });
+}
+
+function createNumbered(text, level = 0) {
+    return new Paragraph({
+        numbering: { reference: "numbers", level: level },
+        spacing: { before: 60, after: 60 },
+        children: [
+            new TextRun({
+                text: text,
+                size: 24,
+                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+            })
+        ]
+    });
+}
+
+function createCell(text, options = {}) {
+    return new TableCell({
+        borders,
+        width: { size: options.width || 4680, type: WidthType.DXA },
+        shading: options.shading ? { fill: options.shading, type: ShadingType.CLEAR } : undefined,
+        margins: { top: 80, bottom: 80, left: 120, right: 120 },
+        children: [
+            new Paragraph({
+                alignment: options.alignment || AlignmentType.LEFT,
+                children: [
+                    new TextRun({
+                        text: text,
+                        bold: options.bold || false,
+                        size: options.size || 22,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            })
+        ]
+    });
+}
+
+const doc = new Document({
+    numbering: {
+        config: [
+            {
+                reference: "bullets",
+                levels: [{
+                    level: 0,
+                    format: LevelFormat.BULLET,
+                    text: "•",
+                    alignment: AlignmentType.LEFT,
+                    style: { paragraph: { indent: { left: 720, hanging: 360 } } }
+                }, {
+                    level: 1,
+                    format: LevelFormat.BULLET,
+                    text: "○",
+                    alignment: AlignmentType.LEFT,
+                    style: { paragraph: { indent: { left: 1080, hanging: 360 } } }
+                }]
+            },
+            {
+                reference: "numbers",
+                levels: [{
+                    level: 0,
+                    format: LevelFormat.DECIMAL,
+                    text: "%1.",
+                    alignment: AlignmentType.LEFT,
+                    style: { paragraph: { indent: { left: 720, hanging: 360 } } }
+                }]
+            }
+        ]
+    },
+    styles: {
+        default: {
+            document: {
+                run: {
+                    font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont },
+                    size: 24
+                }
+            }
+        },
+        paragraphStyles: [
+            {
+                id: "Heading1",
+                name: "Heading 1",
+                basedOn: "Normal",
+                next: "Normal",
+                quickFormat: true,
+                run: {
+                    size: 36,
+                    bold: true,
+                    font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                },
+                paragraph: {
+                    spacing: { before: 360, after: 180 },
+                    outlineLevel: 0,
+                    keepNext: false,
+                    keepLines: false
+                }
+            },
+            {
+                id: "Heading2",
+                name: "Heading 2",
+                basedOn: "Normal",
+                next: "Normal",
+                quickFormat: true,
+                run: {
+                    size: 32,
+                    bold: true,
+                    font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                },
+                paragraph: {
+                    spacing: { before: 280, after: 140 },
+                    outlineLevel: 1,
+                    keepNext: false,
+                    keepLines: false
+                }
+            },
+            {
+                id: "Heading3",
+                name: "Heading 3",
+                basedOn: "Normal",
+                next: "Normal",
+                quickFormat: true,
+                run: {
+                    size: 28,
+                    bold: true,
+                    font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                },
+                paragraph: {
+                    spacing: { before: 200, after: 100 },
+                    outlineLevel: 2,
+                    keepNext: false,
+                    keepLines: false
+                }
+            }
+        ]
+    },
+    sections: [{
+        properties: {
+            page: {
+                size: { width: 11906, height: 16838 },
+                margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }
+            }
+        },
+        headers: {
+            default: new Header({
+                children: [
+                    new Paragraph({
+                        alignment: AlignmentType.RIGHT,
+                        children: [
+                            new TextRun({
+                                text: "家庭回忆应用 - 故事创作引擎设计",
+                                size: 18,
+                                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont },
+                                color: "666666"
+                            })
+                        ]
+                    })
+                ]
+            })
+        },
+        footers: {
+            default: new Footer({
+                children: [
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        children: [
+                            new TextRun({
+                                text: "第 ",
+                                size: 18,
+                                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                            }),
+                            new TextRun({
+                                children: [PageNumber.CURRENT],
+                                size: 18,
+                                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                            }),
+                            new TextRun({
+                                text: " 页",
+                                size: 18,
+                                font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                            })
+                        ]
+                    })
+                ]
+            })
+        },
+        children: [
+            // ========== 封面 ==========
+            new Paragraph({ spacing: { before: 2000, after: 400 } }),
+            new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [
+                    new TextRun({
+                        text: "故事创作引擎",
+                        bold: true,
+                        size: 56,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            }),
+            new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 200, after: 600 },
+                children: [
+                    new TextRun({
+                        text: "核心技术设计文档",
+                        bold: true,
+                        size: 40,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont },
+                        color: "666666"
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 1000, after: 100 } }),
+            new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [
+                    new TextRun({
+                        text: "版本号：V1.0",
+                        size: 24,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            }),
+            new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 60, after: 60 },
+                children: [
+                    new TextRun({
+                        text: "文档状态：初稿",
+                        size: 24,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            }),
+            new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 60, after: 60 },
+                children: [
+                    new TextRun({
+                        text: "编制日期：2026年5月",
+                        size: 24,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            }),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 1. 核心挑战 ==========
+            createHeading("1. 核心挑战分析", 1),
+            
+            createParagraph("视频生成本身已经相对成熟，真正的难点在于故事整合与脚本创作。这是家庭回忆应用的核心竞争力所在。"),
+
+            createHeading("1.1 故事素材的复杂性", 2),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                columnWidths: [2500, 4000, 3500],
+                rows: [
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("挑战类型", { width: 2500, bold: true, shading: "E6F2FF" }),
+                            createCell("具体表现", { width: 4000, bold: true, shading: "E6F2FF" }),
+                            createCell("解决思路", { width: 3500, bold: true, shading: "E6F2FF" })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("时间跨度大", { width: 2500 }),
+                            createCell("照片可能跨越数十年，从童年到成年", { width: 4000 }),
+                            createCell("时间轴分段，按人生阶段组织", { width: 3500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("故事密度不均", { width: 2500 }),
+                            createCell("有的时期照片密集，有的稀疏", { width: 4000 }),
+                            createCell("动态调整叙事节奏", { width: 3500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("主题分散", { width: 2500 }),
+                            createCell("旅行、聚会、节日等不同主题混杂", { width: 4000 }),
+                            createCell("主题聚类，形成故事单元", { width: 3500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("情感基调差异", { width: 2500 }),
+                            createCell("欢乐、怀念、感伤等不同情绪", { width: 4000 }),
+                            createCell("情感曲线设计，营造起伏", { width: 3500 })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("1.2 叙事结构的选择", 2),
+            createParagraph("根据素材特征，系统需要智能选择最适合的叙事结构："),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【线性叙事】（默认推荐）", { bold: true }),
+            createParagraph("时间正向推进，适合："),
+            createBullet("成长记录（从婴儿到成年）"),
+            createBullet("年度回顾（按时间顺序）"),
+            createBullet("事件记录（从开始到结束）"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【倒叙叙事】（可选）", { bold: true }),
+            createParagraph("从近期回溯到过去，适合："),
+            createBullet("怀旧主题（\"还记得那年...\"）"),
+            createBullet("人物变迁（\"如今的他/她...\"）"),
+            createBullet("纪念主题（\"十年前的今天...\"）"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【主题叙事】（高级）", { bold: true }),
+            createParagraph("按主题组织，时间穿插，适合："),
+            createBullet("多人物视角（每个人的故事线）"),
+            createBullet("地点变迁（老家的变化）"),
+            createBullet("习俗传承（每年的春节）"),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 2. 引擎架构 ==========
+            createHeading("2. 故事创作引擎架构", 1),
+
+            createHeading("2.1 引擎流程图", 2),
+            createParagraph("故事创作引擎采用分层架构，从输入到输出经过多个智能处理模块："),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【输入层】"),
+            createBullet("照片 + 文字/语音说明"),
+            createBullet("用户偏好设置（叙事风格、时长等）"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【分析层】"),
+            createBullet("时间智能分析：提取时间线索，构建时间轴"),
+            createBullet("主题聚类引擎：按人物/地点/事件聚类"),
+            createBullet("人物识别系统：建立人物档案，追踪外貌变化"),
+            createBullet("情感分析器：标注每张照片的情感基调"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【创作层】"),
+            createBullet("叙事结构设计师：选择最优叙事框架"),
+            createBullet("情感曲线设计师：设计情感起伏"),
+            createBullet("故事文案生成器：撰写完整故事"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【输出层】"),
+            createBullet("完整故事文案"),
+            createBullet("分镜脚本（含镜头描述、旁白、音乐建议）"),
+            createBullet("情感标注（每段的情感基调）"),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("2.2 核心模块详解", 2),
+
+            createParagraph("模块A：时间智能分析器", { bold: true }),
+            createParagraph("功能：自动识别照片的时间属性，构建时间轴"),
+            new Paragraph({ spacing: { before: 60, after: 0 } }),
+            createParagraph("输入来源："),
+            createBullet("照片EXIF时间"),
+            createBullet("用户描述中的时间线索（\"去年夏天\"、\"2020年春节\"）"),
+            createBullet("人物年龄变化（通过AI分析）"),
+            new Paragraph({ spacing: { before: 60, after: 0 } }),
+            createParagraph("输出示例："),
+            createParagraph("童年期(1995-2005)：照片密集，包含小学入学等关键事件"),
+            createParagraph("少年期(2005-2012)：照片稀疏，仅初中毕业"),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createParagraph("模块B：主题聚类引擎", { bold: true }),
+            createParagraph("功能：将照片按主题/场景聚类，形成故事单元"),
+            new Paragraph({ spacing: { before: 60, after: 0 } }),
+            createParagraph("聚类维度及权重："),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                columnWidths: [2500, 4500, 3000],
+                rows: [
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("维度", { width: 2500, bold: true, shading: "E6F2FF" }),
+                            createCell("示例", { width: 4500, bold: true, shading: "E6F2FF" }),
+                            createCell("权重", { width: 3000, bold: true, shading: "E6F2FF" })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("人物", { width: 2500 }),
+                            createCell("全家福、个人照、朋友聚会", { width: 4500 }),
+                            createCell("40%", { width: 3000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("地点", { width: 2500 }),
+                            createCell("老家、学校、旅行地", { width: 4500 }),
+                            createCell("30%", { width: 3000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("事件", { width: 2500 }),
+                            createCell("生日、节日、旅行", { width: 4500 }),
+                            createCell("20%", { width: 3000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("情感", { width: 2500 }),
+                            createCell("欢乐、温馨、怀念", { width: 4500 }),
+                            createCell("10%", { width: 3000 })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createParagraph("模块C：叙事结构设计师", { bold: true }),
+            createParagraph("功能：根据素材特征选择最优叙事结构"),
+            new Paragraph({ spacing: { before: 60, after: 0 } }),
+            createParagraph("决策逻辑："),
+            createBullet("有明确时间主线 → 线性叙事"),
+            createBullet("时间跨度 > 10年 → 分章节（童年/少年/青年/成年）"),
+            createBullet("无明显时间线 → 主题叙事"),
+            createBullet("人物数量 > 2 → 多人物视角"),
+            createBullet("用户选择倒叙 → 倒叙框架 + 上述结构"),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createParagraph("模块D：情感曲线设计师", { bold: true }),
+            createParagraph("功能：设计视频的情感起伏，避免平淡"),
+            new Paragraph({ spacing: { before: 60, after: 0 } }),
+            createParagraph("情感曲线模型："),
+            createParagraph("开场(6) → 发展(7-8) → 高潮(9) → 回落(6-7) → 结尾(8)"),
+            createParagraph("通过分析每张照片的情感标签，安排叙事节奏，在情感高点放慢、放大，在过渡处加快节奏。"),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 3. 核心Prompt设计 ==========
+            createHeading("3. 核心Prompt设计", 1),
+
+            createParagraph("故事创作的质量很大程度上取决于Prompt的设计。以下是核心Prompt模板："),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createHeading("3.1 故事大纲生成Prompt", 2),
+            new Paragraph({
+                spacing: { before: 100, after: 100 },
+                shading: { fill: "F5F5F5", type: ShadingType.CLEAR },
+                children: [
+                    new TextRun({
+                        text: `# 角色设定
+你是一位资深纪录片编剧，擅长将零散的照片素材编织成动人的家庭故事。
+
+# 任务
+根据提供的照片信息和用户描述，创作一个3-5分钟的视频故事大纲。
+
+# 输入信息
+- 照片数量：{n}张
+- 时间跨度：{start_year} - {end_year}
+- 主要人物：{characters}
+- 关键事件：{events}
+- 用户偏好：{narrative_style}
+
+# 输出要求
+1. 故事标题（10字以内，有感染力）
+2. 故事主题（一句话概括）
+3. 叙事结构（线性/倒叙/主题式）
+4. 章节划分（每章包含的照片和核心内容）
+5. 情感基调（整体情感走向）
+
+# 创作原则
+- 尊重时间顺序，除非用户明确要求倒叙
+- 挖掘照片背后的故事，而非简单描述画面
+- 注意人物一致性，跨时间的同一人要有关联
+- 控制节奏，避免信息过载
+- 结尾要有情感升华`,
+                        size: 20,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            }),
+
+            createHeading("3.2 分镜脚本生成Prompt", 2),
+            new Paragraph({
+                spacing: { before: 100, after: 100 },
+                shading: { fill: "F5F5F5", type: ShadingType.CLEAR },
+                children: [
+                    new TextRun({
+                        text: `# 角色设定
+你是一位专业的视频分镜师，擅长将故事转化为具体的镜头语言。
+
+# 任务
+根据故事大纲，为每个照片/场景设计详细的分镜脚本。
+
+# 输入信息
+- 故事大纲：{story_outline}
+- 当前章节：{chapter_info}
+- 涉及照片：{photos}
+- 人物档案：{character_profiles}
+
+# 输出格式（JSON）
+{
+  "scenes": [
+    {
+      "scene_id": "S01",
+      "title": "场景标题",
+      "duration": "15秒",
+      "photos": ["照片ID"],
+      "visual_description": "镜头运动、画面构图",
+      "voiceover": "旁白台词（口语化）",
+      "emotion": "情感基调",
+      "bgm": "音乐建议",
+      "transition": "转场方式"
+    }
+  ]
+}
+
+# 设计要求
+- 每段时长控制在15秒以内
+- 旁白要口语化，避免书面语
+- 注意人物外貌的一致性描述
+- 转场要自然，符合情感流动`,
+                        size: 20,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            }),
+
+            createHeading("3.3 人物一致性保障Prompt", 2),
+            new Paragraph({
+                spacing: { before: 100, after: 100 },
+                shading: { fill: "F5F5F5", type: ShadingType.CLEAR },
+                children: [
+                    new TextRun({
+                        text: `# 人物一致性提示
+在生成涉及同一人物不同时期的内容时，请严格遵循以下人物档案：
+
+人物：{character_name}
+时间跨度：{start_age}岁 → {end_age}岁
+
+【保持不变的特征】
+{consistent_traits}
+
+【随年龄变化的特征】
+{evolving_traits}
+
+【生成要求】
+1. 确保观众能认出是同一人的不同年龄
+2. 自然体现年龄增长带来的外貌变化
+3. 保持人物性格、气质的一致性
+4. 服装风格可随时代变化，但要符合人物特点`,
+                        size: 20,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont }
+                    })
+                ]
+            }),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 4. 人物一致性保障 ==========
+            createHeading("4. 人物一致性保障机制", 1),
+
+            createParagraph("当同一人物出现在不同时间线的照片中时，系统需要识别并保持人物外貌特征的一致性，同时体现自然的年龄变化。这是故事创作的核心难点之一。"),
+
+            createHeading("4.1 人物档案系统", 2),
+            createParagraph("为每个主要人物建立详细的档案，记录其在不同时间点的特征："),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                columnWidths: [2500, 7500],
+                rows: [
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("字段", { width: 2500, bold: true, shading: "E6F2FF" }),
+                            createCell("说明", { width: 7500, bold: true, shading: "E6F2FF" })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("基本信息", { width: 2500 }),
+                            createCell("姓名、与主角关系、首次出现时间", { width: 7500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("时间线记录", { width: 2500 }),
+                            createCell("每个时间点的年龄、外貌特征、服装", { width: 7500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("恒定特征", { width: 2500 }),
+                            createCell("不会随年龄变化的识别特征（如酒窝、单眼皮）", { width: 7500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("变化特征", { width: 2500 }),
+                            createCell("随年龄自然变化的特征（身高、发型、脸型）", { width: 7500 })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("4.2 跨时间线处理策略", 2),
+            createBullet("建立人物特征向量：将外貌特征转化为可计算的向量"),
+            createBullet("相似度匹配：跨照片识别同一人物"),
+            createBullet("年龄估计：AI估算每张照片的人物年龄"),
+            createBullet("变化建模：建立年龄-外貌变化模型"),
+            createBullet("一致性注入：在生成脚本时自动注入人物档案信息"),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 5. 完整示例 ==========
+            createHeading("5. 完整创作流程示例", 1),
+
+            createHeading("5.1 输入素材", 2),
+            createParagraph("【照片及说明】"),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                columnWidths: [1500, 1500, 7000],
+                rows: [
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片", { width: 1500, bold: true, shading: "E6F2FF" }),
+                            createCell("时间", { width: 1500, bold: true, shading: "E6F2FF" }),
+                            createCell("用户说明", { width: 7000, bold: true, shading: "E6F2FF" })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片1", { width: 1500 }),
+                            createCell("1995", { width: 1500 }),
+                            createCell("5岁生日，全家人给他准备了蛋糕，那是爷爷第一次给他过生日", { width: 7000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片2", { width: 1500 }),
+                            createCell("1998", { width: 1500 }),
+                            createCell("小学入学，爷爷送他去学校，走了很远的路", { width: 7000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片3", { width: 1500 }),
+                            createCell("2005", { width: 1500 }),
+                            createCell("初中毕业，全家合影，爷爷已经走不动路了", { width: 7000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片4", { width: 1500 }),
+                            createCell("2012", { width: 1500 }),
+                            createCell("高中毕业，全家都很开心，但爷爷已经不在了", { width: 7000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片5", { width: 1500 }),
+                            createCell("2020", { width: 1500 }),
+                            createCell("大学毕业，疫情期间，没能好好告别", { width: 7000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片6", { width: 1500 }),
+                            createCell("2024", { width: 1500 }),
+                            createCell("现在在大城市工作，很少回家，但总会想起爷爷", { width: 7000 })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("5.2 引擎分析结果", 2),
+            createParagraph("【时间分析】"),
+            createBullet("跨度：29年（1995-2024）"),
+            createBullet("阶段：童年(1995-1998) → 少年(1998-2005) → 青年(2005-2012) → 成年(2012-2024)"),
+            createBullet("关键转折点：2005年爷爷身体变差、2012年爷爷离世"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【主题聚类】"),
+            createBullet("主线：小明的成长历程"),
+            createBullet("副线：爷爷的陪伴与离去"),
+            createBullet("情感基调：温馨 → 怀念 → 感伤 → 坚强"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【人物档案】"),
+            createBullet("小明：5岁(圆脸、短发) → 29岁(成熟、西装)"),
+            createBullet("爷爷：老年(能走路) → 老年(走不动) → 已故"),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("5.3 生成的故事脚本（节选）", 2),
+            createParagraph("【标题】《从蜡烛到西装》"),
+            createParagraph("【副标题】一个关于成长与告别的故事"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【开场】（15秒）", { bold: true }),
+            createParagraph("画面：照片1缓缓出现，烛光摇曳，温暖的光晕"),
+            createParagraph("旁白：\"1995年的那个夏天，五岁的他许下了人生第一个愿望。那时候他还不知道，那个陪他吹蜡烛的人，会陪他走过那么长的一段路...\""),
+            createParagraph("情感：温馨、期待"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【第一章：陪伴】（60秒）", { bold: true }),
+            createParagraph("画面：照片1→照片2→照片3，展现爷爷从健康到衰老"),
+            createParagraph("旁白：\"从五岁到十五岁，爷爷牵着他的手，走过那条上学的路。那时候觉得路很长，爷爷的脚步很慢。后来才明白，那是爷爷能为他走的最远的路...\""),
+            createParagraph("情感：温馨中带着淡淡的忧伤"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【第二章：告别】（45秒）", { bold: true }),
+            createParagraph("画面：照片4，高中毕业合影，爷爷的位置空着"),
+            createParagraph("旁白：\"2012年，他考上了理想的高中。全家福里，那个位置空了。有些告别，当时只道是寻常...\""),
+            createParagraph("情感：感伤、怀念"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【第三章：前行】（45秒）", { bold: true }),
+            createParagraph("画面：照片5→照片6，从毕业到工作"),
+            createParagraph("旁白：\"后来，他去了很远的地方。西装革履，在大城市的写字楼里追逐梦想。只是偶尔会想起，那个五岁的下午，烛光里许下的愿望...\""),
+            createParagraph("情感：感慨、坚强"),
+            new Paragraph({ spacing: { before: 100, after: 0 } }),
+
+            createParagraph("【结尾】（15秒）", { bold: true }),
+            createParagraph("画面：回到照片1，叠化到照片6，形成时空对照"),
+            createParagraph("旁白：\"时光会带走容颜，却带不走爱。这，就是成长。\""),
+            createParagraph("字幕：献给每一个努力成长的人"),
+            createParagraph("情感：升华、余韵"),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 6. 质量评估 ==========
+            createHeading("6. 质量评估标准", 1),
+
+            createHeading("6.1 故事质量检查清单", 2),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                columnWidths: [5000, 5000],
+                rows: [
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("检查项", { width: 5000, bold: true, shading: "E6F2FF" }),
+                            createCell("标准", { width: 5000, bold: true, shading: "E6F2FF" })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("时间线逻辑", { width: 5000 }),
+                            createCell("清晰，无矛盾", { width: 5000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("人物一致性", { width: 5000 }),
+                            createCell("跨时间可识别", { width: 5000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("情感曲线", { width: 5000 }),
+                            createCell("有起伏，不平淡", { width: 5000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("旁白质量", { width: 5000 }),
+                            createCell("口语化，不生硬", { width: 5000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("照片利用率", { width: 5000 }),
+                            createCell("每张照片都有存在的意义", { width: 5000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("结尾处理", { width: 5000 }),
+                            createCell("有情感升华", { width: 5000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("时长控制", { width: 5000 }),
+                            createCell("符合用户设定", { width: 5000 })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("6.2 自动评估指标", 2),
+            createBullet("连贯性分数：时间逻辑、人物一致性"),
+            createBullet("情感方差：情感变化的丰富程度"),
+            createBullet("节奏评分：场景分布的合理性"),
+            createBullet("结尾质量：升华程度评估"),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 7. 技术实现建议 ==========
+            createHeading("7. 技术实现建议", 1),
+
+            createHeading("7.1 推荐模型选择", 2),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                columnWidths: [3000, 3000, 4000],
+                rows: [
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("模块", { width: 3000, bold: true, shading: "E6F2FF" }),
+                            createCell("推荐模型", { width: 3000, bold: true, shading: "E6F2FF" }),
+                            createCell("理由", { width: 4000, bold: true, shading: "E6F2FF" })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("时间分析", { width: 3000 }),
+                            createCell("GPT-4 / Claude", { width: 3000 }),
+                            createCell("强大的语义理解", { width: 4000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("主题聚类", { width: 3000 }),
+                            createCell("GPT-4V + Embedding", { width: 3000 }),
+                            createCell("视觉+语义双维度", { width: 4000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("故事生成", { width: 3000 }),
+                            createCell("Claude / GPT-4", { width: 3000 }),
+                            createCell("长文本创作能力强", { width: 4000 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("情感分析", { width: 3000 }),
+                            createCell("专用情感模型", { width: 3000 }),
+                            createCell("精确度高", { width: 4000 })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("7.2 性能优化策略", 2),
+            createBullet("缓存机制：相似主题的故事结构可复用"),
+            createBullet("并行处理：各分析模块可并行执行"),
+            createBullet("增量生成：支持实时预览，边改边生成"),
+            createBullet("降级方案：AI生成失败时提供模板化脚本"),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("7.3 用户可控参数", 2),
+            new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                columnWidths: [2500, 4000, 3500],
+                rows: [
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("参数", { width: 2500, bold: true, shading: "E6F2FF" }),
+                            createCell("选项", { width: 4000, bold: true, shading: "E6F2FF" }),
+                            createCell("默认值", { width: 3500, bold: true, shading: "E6F2FF" })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("叙事风格", { width: 2500 }),
+                            createCell("温馨感人 / 轻松欢快 / 深沉怀旧", { width: 4000 }),
+                            createCell("温馨感人", { width: 3500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("叙事结构", { width: 2500 }),
+                            createCell("线性 / 倒叙 / 主题式", { width: 4000 }),
+                            createCell("线性", { width: 3500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("视频时长", { width: 2500 }),
+                            createCell("短(1-2分钟) / 中(3-5分钟) / 长(5-8分钟)", { width: 4000 }),
+                            createCell("中", { width: 3500 })
+                        ]
+                    }),
+                    new TableRow({
+                        cantSplit: true,
+                        children: [
+                            createCell("旁白风格", { width: 2500 }),
+                            createCell("诗意 / 朴实 / 活泼", { width: 4000 }),
+                            createCell("朴实", { width: 3500 })
+                        ]
+                    })
+                ]
+            }),
+            new Paragraph({ spacing: { before: 200, after: 0 } }),
+
+            createHeading("7.4 人工干预点", 2),
+            createNumbered("故事大纲确认：生成大纲后让用户确认或修改"),
+            createNumbered("关键节点选择：让用户标记哪些照片是\"必强调\"的"),
+            createNumbered("台词微调：生成后支持逐句编辑"),
+            createNumbered("章节重排：支持拖拽调整照片顺序"),
+            new Paragraph({ children: [new PageBreak()] }),
+
+            // ========== 8. 总结 ==========
+            createHeading("8. 总结", 1),
+
+            createParagraph("故事创作引擎是家庭回忆应用的核心竞争力，它将决定最终视频的情感深度和感染力。"),
+
+            createHeading("8.1 关键成功因素", 2),
+            createBullet("深度理解素材：不仅是识别画面，更要理解背后的故事"),
+            createBullet("智能叙事设计：根据素材特征选择最优叙事结构"),
+            createBullet("情感精准把控：设计起伏的情感曲线，打动人心"),
+            createBullet("人物一致性：跨时间的同一人要有连贯性"),
+            createBullet("用户可控性：在AI自动化和用户个性化之间找到平衡"),
+
+            createHeading("8.2 下一步工作", 2),
+            createBullet("构建故事模板库，覆盖常见场景"),
+            createBullet("训练专用情感分析模型"),
+            createBullet("开发可视化故事编辑器"),
+            createBullet("建立用户反馈闭环，持续优化生成质量"),
+            new Paragraph({ spacing: { before: 400, after: 0 } }),
+
+            // 文档结束
+            new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 600, after: 100 },
+                children: [
+                    new TextRun({
+                        text: "— 文档结束 —",
+                        size: 24,
+                        font: { ascii: asciiFont, hAnsi: asciiFont, eastAsia: cjkFont },
+                        color: "999999"
+                    })
+                ]
+            })
+        ]
+    }]
+});
+
+// Generate document
+const outputPath = 'd:/Project/traesolo/家庭回忆应用_故事创作引擎设计_V1.0.docx';
+Packer.toBuffer(doc).then(buffer => {
+    fs.writeFileSync(outputPath, buffer);
+    console.log('Document created successfully: ' + outputPath);
+}).catch(err => {
+    console.error('Error creating document:', err);
+});

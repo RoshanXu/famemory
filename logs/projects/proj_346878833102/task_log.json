@@ -1,0 +1,73 @@
+{
+  "project_id": "proj_346878833102",
+  "created_at": "2026-05-21T16:47:52.579533",
+  "updated_at": "2026-05-21T16:48:54.936058",
+  "status": "completed",
+  "steps": [
+    {
+      "step": "image_understanding_p01",
+      "model": "doubao-seed-2-0-lite-260428",
+      "timestamp": "2026-05-21T16:48:26.218847",
+      "input_content": {
+        "photo_id": "p01",
+        "prompt": "请用一两句话描述这张照片的内容，包括场景、人物动作、氛围等。只返回描述文字。",
+        "image_size": 249921
+      },
+      "output_content": {
+        "description": "这处是带有复古木作装潢的正式室内议事空间，一男一女并肩站在配有鹅颈麦克风的发言台旁，男士抬手比划着正投入地公开发言，身旁女士手持手机配合看向台前，氛围郑重专注，二人正一同进行公开的内容陈述。"
+      },
+      "duration_ms": 23066,
+      "error": null
+    },
+    {
+      "step": "character_detection",
+      "model": "doubao-seed-2-0-lite-260428",
+      "timestamp": "2026-05-21T16:48:54.936058",
+      "input_content": {
+        "photo_descriptions": [
+          {
+            "photo_id": "p01",
+            "description": "这处是带有复古木作装潢的正式室内议事空间，一男一女并肩站在配有鹅颈麦克风的发言台旁，男士抬手比划着正投入地公开发言，身旁女士手持手机配合看向台前，氛围郑重专注，二人正一同进行公开的内容陈述。",
+            "auto_generated": true
+          }
+        ],
+        "prompt": "请根据以下照片描述，识别出所有出现的人物，并按人物分组其不同年龄段。\n\n【照片描述】\n- p01: 这处是带有复古木作装潢的正式室内议事空间，一男一女并肩站在配有鹅颈麦克风的发言台旁，男士抬手比划着正投入地公开发言，身旁女士手持手机配合看向台前，氛围郑重专注，二人正一同进行公开的内容陈述。\n\n请识别每个人物，并按以下格式返回JSON数组：\n[\n    {\n        \"name\": \"人物称呼（如爸爸、妈妈、小明等）\",\n        \"gender\": \"男/女\",\n        \"suggested_relationship\": \"推测的家庭关系（如父亲、母亲、孩子）\",\n        \"branches\": [\n            {\n                \"label\": \"年龄段标签（如童年、青年、中年、老年）\",\n                \"photo_ids\": [\"p01\", \"p02\"],\n                \"features\": \"该年龄段的外貌特征\"\n            }\n        ]\n    }\n]\n\n重要规则：\n1. 同一个人在不同年龄段要分到不同 branch\n2. 只识别真实存在的人物\n3. 如果无法确定姓名，可用\"人物A\"、\"人物B\"代替"
+      },
+      "output_content": {
+        "characters": [
+          {
+            "name": "人物A",
+            "gender": "男",
+            "suggested_relationship": "父亲",
+            "branches": [
+              {
+                "label": "中年",
+                "photo_ids": [
+                  "p01"
+                ],
+                "features": "身处带有复古木作装潢的正式议事室内，站在配有鹅颈麦克风的发言台旁，抬手比划正投入地公开发言，神态郑重专注，着装适配正式公开场合"
+              }
+            ]
+          },
+          {
+            "name": "人物B",
+            "gender": "女",
+            "suggested_relationship": "母亲",
+            "branches": [
+              {
+                "label": "中年",
+                "photo_ids": [
+                  "p01"
+                ],
+                "features": "身处正式议事室内，站在发言台旁手持手机看向台前，配合身旁男士一同完成公开内容陈述，神态郑重专注，着装适配正式公开场合"
+              }
+            ]
+          }
+        ],
+        "raw_reply": "[\n    {\n        \"name\": \"人物A\",\n        \"gender\": \"男\",\n        \"suggested_relationship\": \"父亲\",\n        \"branches\": [\n            {\n                \"label\": \"中年\",\n                \"photo_ids\": [\"p01\"],\n                \"features\": \"身处带有复古木作装潢的正式议事室内，站在配有鹅颈麦克风的发言台旁，抬手比划正投入地公开发言，神态郑重专注，着装适配正式公开场合\"\n            }\n        ]\n    },\n    {\n        \"name\": \"人物B\",\n        \"gender\": \"女\",\n        \"suggested_relationship\": \"母亲\",\n        \"branches\": [\n            {\n                \"label\": \"中年\",\n                \"photo_ids\": [\"p01\"],\n                \"features\": \"身处正式议事室内，站在发言台旁手持手机看向台前，配合身旁男士一同完成公开内容陈述，神态郑重专注，着装适配正式公开场合\"\n            }\n        ]\n    }\n]"
+      },
+      "duration_ms": 28708,
+      "error": null
+    }
+  ]
+}
